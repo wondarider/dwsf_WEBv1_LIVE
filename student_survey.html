@@ -244,11 +244,13 @@ footer{align-items:center}
             <button id="clear" class="btn ghost" type="button">Delete results held here</button>
             <button id="relock" class="linkbtn" type="button">Lock</button>
           </div>
-          <details style="margin-top:14px">
-            <summary>Add exported data (CSV) from earlier or from other devices</summary>
-            <p class="muted small">Paste rows from a raw data export. You can paste several exports one after another. Duplicates are ignored.</p>
+          <details style="margin-top:14px" open>
+            <summary><b>Load saved results (CSV)</b>&nbsp;from earlier sessions or other devices</summary>
+            <p class="muted small">Choose one or more saved Raw data files (.csv). They are read on this device only and are not uploaded. Duplicates are ignored.</p>
+            <input id="csvFile" type="file" accept=".csv,text/csv,text/plain" multiple>
+            <p class="muted small" style="margin-top:12px">Or paste the rows from a Raw data export:</p>
             <textarea id="csvIn" spellcheck="false" placeholder="response_id,survey_version,round,cohort,age_band,q01_…"></textarea>
-            <div class="row" style="margin-top:10px"><button id="csvAdd" class="btn ghost" type="button">Add to results</button><span class="status" id="csvMsg" role="status"></span></div>
+            <div class="row" style="margin-top:10px"><button id="csvAdd" class="btn ghost" type="button">Add pasted rows</button><span class="status" id="csvMsg" role="status"></span></div>
           </details>
           <p class="muted small" style="margin-top:12px">Please share results only with people who need them, and avoid reporting groups so small that a student could be identified.</p>
         </div>
@@ -290,7 +292,7 @@ footer{align-items:center}
     <p><b>Short version:</b> this check-in does not ask who you are. Your answers have no name, school or class on them.</p>
     <ul class="steps" id="pList"></ul>
     <p class="small muted">Loading any web page involves a normal request to the website's host, which may keep standard technical logs (such as an IP address). Your answers are never part of that. The full notice explains this.</p>
-    <p><a id="pLink" href="privacy_survey.html" target="_blank" rel="noopener noreferrer">Read the full privacy notice</a></p>
+    <p><a id="pLink" href="privacy-notice-4cs.html" target="_blank" rel="noopener noreferrer">Read the full privacy notice</a></p>
     <button id="closePrivacy" class="btn primary" type="button">Close</button>
   </div>
 </div>
@@ -305,8 +307,8 @@ footer{align-items:center}
 var ENDPOINT="";   /* Leave empty to keep everything on this device. To collect responses centrally, put your collection URL here (see the hosting guide), and add its origin to connect-src in the Content-Security-Policy tag at the top of this file. */
 var PRIVACY_URL="privacy-notice-4cs.html";
 var HELP={
-  school:"[Add the school contact: name and where to find them]",
-  line:"[Add the local child helpline: name and number]",
+  school:"[To add a school contact: name and how to find them]",
+  line:"[To add a local child helpline: name and number]",
   emergency:"If you are in danger right now, call your local emergency number."
 };
 /* Optional group labels set by the teacher in the web address, never typed by students:
@@ -882,15 +884,36 @@ $("#clear").addEventListener("click",function(){
   if(!window.confirm("Delete all results held in this page? This cannot be undone. Copy your exports first."))return;
   tally.length=0;imported.length=0;dash.recs=[];dash.example=false;updCount();renderResults();
 });
-$("#csvAdd").addEventListener("click",function(){
-  var lines=$("#csvIn").value.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean),ok=0,bad=0;
-  if(lines.length>20001){$("#csvMsg").textContent="Too many rows at once. Add them in batches.";return;}
+function cleanCell(c){return c.replace(/^\uFEFF/,"").trim().replace(/^"(.*)"$/,"$1").trim();}
+function importText(text){
+  var lines=text.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean),ok=0,bad=0;
+  if(lines.length>20001){return {ok:0,bad:0,big:true};}
   lines.forEach(function(l){
-    if(l.indexOf("response_id")===0)return;
-    var r=parseRow(l.split(","));if(r){imported.push(r);ok++;}else bad++;
+    var cells=l.split(",").map(cleanCell);
+    if(cells[0]==="response_id")return;
+    var r=parseRow(cells);if(r){if(!imported.some(function(x){return x.id===r.id;}))imported.push(r);ok++;}else bad++;
   });
-  $("#csvMsg").textContent=ok+" row"+(ok===1?"":"s")+" added"+(bad?", "+bad+" not recognised (wrong version or damaged)":"")+".";
-  if(ok){$("#csvIn").value="";showTally();}
+  return {ok:ok,bad:bad};
+}
+function reportImport(res,extra){
+  if(res.big){$("#csvMsg").textContent="Too many rows at once. Add them in batches.";return;}
+  $("#csvMsg").textContent=res.ok+" row"+(res.ok===1?"":"s")+" read (already-loaded rows are skipped)"+(res.bad?", "+res.bad+" not recognised (wrong file, wrong version or damaged; only Raw data files can be loaded)":"")+"."+(extra||"");
+  if(res.ok)showTally();
+}
+$("#csvAdd").addEventListener("click",function(){
+  var res=importText($("#csvIn").value);
+  if(res.ok)$("#csvIn").value="";
+  reportImport(res);
+});
+$("#csvFile").addEventListener("change",function(){
+  var files=Array.prototype.slice.call(this.files||[]),input=this,tot={ok:0,bad:0},left=files.length;
+  if(!left)return;
+  files.forEach(function(f){
+    var fr=new FileReader();
+    fr.onload=function(){var r=importText(String(fr.result||""));tot.ok+=r.ok;tot.bad+=r.bad;if(r.big)tot.big=true;if(--left===0){reportImport(tot," ("+files.length+" file"+(files.length===1?"":"s")+")");input.value="";}};
+    fr.onerror=function(){tot.bad++;if(--left===0){reportImport(tot);input.value="";}};
+    fr.readAsText(f);
+  });
 });
 
 /* Example data: seeded, clearly marked as made-up. Two rounds, so the comparison view can be shown. */
