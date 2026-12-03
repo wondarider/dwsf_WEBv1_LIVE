@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Security rule: this page may not contact any other website. If you turn on central collection (ENDPOINT in the script), change connect-src 'none' to connect-src https://your-collection-origin (only that origin). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>DWSF Check-in (4Cs)</title>
+<style>
+/* Layout concept: one calm card per question; progress drawn as small blocks echoing the DWSF logo.
+   Tokens: ink/surface neutrals with a blue-green bias, teal accent, amber for the help button and "why we ask" notes. */
+:root{
+  --bg:#F3F6F8; --surface:#FFFFFF; --surface2:#E4EBF0; --fg:#10222F; --muted:#4A5E6D; --line:#CFDAE2;
+  --accent:#0B7A6F; --accent-fg:#FFFFFF; --accent-soft:#DDF3EF;
+  --warm-soft:#FBEFD3;--high:#C2410C;--high-soft:#FBE3D6;--high-fg:#7A2A05; --amber:#F2B84B; --on-amber:#10222F; --focus:#1D4ED8; --overlay:rgba(8,16,24,.62);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1823; --surface:#14283A; --surface2:#1E374C; --fg:#EAF1F5; --muted:#A8BAC7; --line:#2C4559;
+    --accent:#3DD6C3; --accent-fg:#0C1823; --accent-soft:#17454A;
+    --warm-soft:#3A3120;--high:#FB923C;--high-soft:#4A2A1B;--high-fg:#FFD2B0; --focus:#8DB8FF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1823; --surface:#14283A; --surface2:#1E374C; --fg:#EAF1F5; --muted:#A8BAC7; --line:#2C4559;
+  --accent:#3DD6C3; --accent-fg:#0C1823; --accent-soft:#17454A;
+  --warm-soft:#3A3120;--high:#FB923C;--high-soft:#4A2A1B;--high-fg:#FFD2B0; --focus:#8DB8FF; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  padding-block:16px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:780px;margin:0 auto}
+header.top{display:flex;align-items:center;gap:12px;padding-block:6px 18px}
+.logo{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#F6F4EF;flex:none}
+.logo svg{width:36px;height:36px;display:block}
+.brandname{font-weight:700;letter-spacing:.14em;font-size:15px}
+.brandsub{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,34px)}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0 0 14px;text-wrap:balance}
+h2{text-wrap:balance}
+.q{font-size:clamp(22px,4.6vw,29px);line-height:1.25;margin:6px 0 20px;font-weight:700;outline:none}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0}
+p{margin:0 0 12px}
+.lead{font-size:18px;color:var(--fg)}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.btn{font:inherit;font-weight:700;min-height:48px;padding:0 24px;border-radius:12px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.primary{background:var(--accent);color:var(--accent-fg)}
+.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;min-height:44px;padding:0 8px}
+a{color:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.nav{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:24px}
+.age{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 20px}
+@media (max-width:480px){.age{grid-template-columns:1fr}}
+.field{display:grid;gap:6px;margin-bottom:22px}
+.field label,.field .lab{font-weight:700}
+input[type=text],input[type=password],select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;width:100%}
+input[type=text],input[type=password]{max-width:260px}
+textarea{min-height:140px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.5;text-transform:none;letter-spacing:0}
+.blocks{display:flex;gap:4px;margin:0 0 18px}
+.blk{flex:1;max-width:30px;height:12px;background:var(--surface2);border-radius:2px}
+.blk.done{background:var(--accent)}
+.blk.cur{background:var(--amber)}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.opts{display:grid;gap:10px;margin:0;padding:0;border:0;min-width:0}
+.opt{position:relative;display:flex;align-items:center;gap:14px;min-height:56px;padding:12px 16px;border:2px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
+.opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.mark{flex:none;width:24px;height:24px;border:2px solid var(--muted);border-radius:50%;display:grid;place-items:center}
+.multi .mark{border-radius:6px}
+.opt input:checked ~ .mark{background:var(--accent);border-color:var(--accent)}
+.opt input:checked ~ .mark::after{content:"";width:10px;height:10px;background:var(--accent-fg);border-radius:50%}
+.multi .opt input:checked ~ .mark::after{border-radius:2px}
+.opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.opt:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.why{margin-top:22px;padding:12px 16px;background:var(--warm-soft);border-radius:12px;font-size:15px}
+.why b{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.helpfab{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:20;background:var(--amber);color:var(--on-amber);border:0;border-radius:999px;font:inherit;font-weight:700;min-height:48px;padding:0 20px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.overlay{position:fixed;inset:0;background:var(--overlay);display:grid;place-items:center;padding:16px;z-index:30}
+.panel{max-width:540px;width:100%;max-height:92vh;overflow:auto}
+.panel h2{margin:0 0 12px;font-size:26px}
+.contact{padding:12px 14px;border:2px dashed var(--line);border-radius:12px;margin-bottom:10px}
+.contact b{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.steps{padding-left:22px;margin:12px 0}
+.steps li{margin-bottom:6px}
+.code{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(15px,3.6vw,20px);font-weight:700;letter-spacing:.04em;word-break:break-all;padding:16px;border-radius:14px;background:var(--surface2);border:2px solid var(--line);margin:12px 0;user-select:all}
+.status{min-height:24px;font-size:15px;color:var(--accent);font-weight:700}
+footer{margin-top:28px;color:var(--muted);font-size:14px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.enter{animation:enter .25s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* teacher dashboard */
+.banner{padding:10px 14px;border-radius:12px;background:var(--warm-soft);font-weight:700;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.kpi{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.kpi .n{font-size:32px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:14px}
+.sec{margin-top:28px}
+.sec h2{font-size:22px;margin:0 0 6px}
+.brow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:12px;align-items:center;margin:8px 0}
+.brow .lab{min-width:0;font-size:15px}
+.brow .lab.top{font-weight:700}
+.bar{height:12px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted);min-width:84px;text-align:right}
+@media (max-width:560px){.brow{grid-template-columns:1fr auto}.brow .bar{grid-column:1/-1;grid-row:2}}
+.qblock{padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:12px}
+.qblock h3{font-size:17px;margin:0 0 4px;line-height:1.3}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:var(--surface2);color:var(--muted);margin-right:6px}
+.tag.sc{background:var(--accent-soft);color:var(--accent)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.filters{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}
+.filters .field{margin:0;min-width:180px;flex:1}
+.k2{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.35}
+.expl{padding:10px 14px;border-radius:12px;background:var(--accent-soft);font-size:15px;margin:10px 0 0}
+.expl.warm{background:var(--warm-soft)}
+.expl b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.expl p{margin:0 0 8px}
+.band{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.band.s{background:var(--accent-soft);color:var(--accent)}
+.band.m{background:var(--warm-soft);color:var(--fg)}
+.band.n{background:var(--fg);color:var(--bg)}
+.howto{margin-top:16px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.exbody p{margin:0 0 10px}
+.sub{font-size:17px;margin:16px 0 4px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+
+.privacy{margin:6px 0 22px;padding:14px 18px;border:2px solid var(--accent);border-radius:14px;background:var(--accent-soft)}
+.privacy b.t{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.privacy ul{margin:0 0 8px;padding-left:20px}
+.privacy li{margin-bottom:4px}
+.lock{display:inline-block;width:12px;height:9px;background:var(--accent);border-radius:2px;margin-right:6px;position:relative}
+.lock::before{content:"";position:absolute;left:2px;top:-6px;width:8px;height:8px;border:2px solid var(--accent);border-bottom:0;border-radius:6px 6px 0 0;box-sizing:border-box}
+
+.band.high{background:var(--high-soft);color:var(--high-fg)}
+.band.some{background:var(--warm-soft);color:var(--fg)}
+.band.good{background:var(--accent-soft);color:var(--accent)}
+.bar i.high{background:var(--high)}
+.bar i.some{background:var(--amber)}
+.bar i.good{background:var(--accent)}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px}
+.tcard{padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.tcard h3{font-size:19px;margin:2px 0 8px;line-height:1.25}
+.tcard p{margin:6px 0 0}
+.tcard .eyebrow{font-size:12px}
+.big{font-size:44px;font-weight:700;line-height:1;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.big.high{color:var(--high)}.big.some{color:var(--fg)}.big.good{color:var(--accent)}
+.insights{margin:8px 0 0;padding-left:22px;font-size:18px}
+.insights li{margin-bottom:8px}
+a.btn{text-decoration:none}
+footer a.btn{border-color:var(--accent);color:var(--fg);padding:0 22px}
+footer{align-items:center}
+.countline{margin:16px 0 8px;font-size:17px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 200 200" width="200" height="200"><circle cx="100" cy="100" r="92" fill="#385F6C"/><g fill="#FFFFFF"><rect x="47" y="147" width="20" height="14"/><rect x="47" y="127" width="20" height="14"/><rect x="77" y="147" width="20" height="14"/><rect x="77" y="127" width="20" height="14"/><rect x="77" y="107" width="20" height="14"/><rect x="107" y="147" width="20" height="14"/><rect x="107" y="127" width="20" height="14"/><rect x="107" y="107" width="20" height="14"/><rect x="107" y="87" width="20" height="14"/><rect x="137" y="147" width="20" height="14"/><rect x="137" y="127" width="20" height="14"/><rect x="137" y="107" width="20" height="14"/><rect x="137" y="87" width="20" height="14"/><rect x="137" y="67" width="20" height="14"/></g></svg></span>
+    <div><div class="brandname">DWSF</div><div class="brandsub">Digital Wellbeing Security Framework</div></div>
+  </header>
+
+  <main>
+    <section id="welcome" class="card enter">
+      <p class="eyebrow">Student check-in</p>
+      <h1>Your online life check-in</h1>
+      <p class="lead">14 quick questions about what you see online, how it makes you feel, what you would do, and who you would turn to.</p>
+      <p>This is not a test and there are no marks. Pick the answer that is closest to you. It takes about 5 minutes.</p>
+      <p>We do not ask for your name. Your answers are added to a combined picture that helps your school see what students need.</p>
+      <div class="field">
+        <span class="lab" id="agelab">How old are you?</span>
+        <div class="age" role="radiogroup" aria-labelledby="agelab">
+          <button type="button" class="btn ghost" data-age="Y" role="radio" aria-checked="false">I am 8 to 11</button>
+          <button type="button" class="btn ghost" data-age="T" role="radio" aria-checked="false">I am 12 to 17</button>
+        </div>
+        <span class="muted small">This only changes the wording of the questions.</span>
+      </div>
+      <div class="privacy" role="note">
+        <b class="t"><span class="lock" aria-hidden="true"></span>Private by design</b>
+        <ul id="privList"></ul>
+        <button id="openPrivacy" class="linkbtn" type="button" style="padding:0;min-height:36px">Read the full privacy notice</button>
+      </div>
+      <button id="start" class="btn primary" type="button" disabled>Start</button>
+    </section>
+
+    <section id="quiz" class="card" hidden>
+      <div class="blocks" id="blocks" aria-hidden="true"></div>
+      <div class="meta"><p class="eyebrow" id="qtheme"></p><p class="muted small" id="qcount" style="margin:0"></p></div>
+      <h2 class="q" id="qtext" tabindex="-1"></h2>
+      <fieldset class="opts" id="opts"><legend class="sr" style="position:absolute;left:-9999px">Answer options</legend></fieldset>
+      <div class="why"><b>Why we ask</b><span id="qwhy"></span></div>
+      <div class="nav">
+        <button id="back" class="btn ghost" type="button">Back</button>
+        <button id="skip" class="linkbtn" type="button">Prefer not to answer</button>
+        <button id="next" class="btn primary" type="button" disabled>Next</button>
+      </div>
+    </section>
+
+    <section id="done" class="card" hidden>
+      <p class="eyebrow">All done</p>
+      <h1>Thank you</h1>
+      <p class="lead">Your answers have been added to the group results. They have no name on them.</p>
+      <p id="doneMsg"></p>
+      <h2 style="font-size:22px;margin:26px 0 6px">Three things to remember</h2>
+      <ol class="steps">
+        <li>You are never in trouble for asking for help.</li>
+        <li>If something upsets you, stop replying and keep a screenshot. Then tell an adult you trust.</li>
+        <li>Block and report people who make you feel unsafe or pressured.</li>
+      </ol>
+      <div class="row" style="margin-top:20px">
+        <button id="openHelp2" class="btn ghost" type="button">Who can I talk to?</button>
+        <button id="again" class="btn ghost" type="button">Next student</button>
+      </div>
+    </section>
+
+    <section id="teacher" hidden>
+      <div class="card" id="tLock">
+        <p class="eyebrow">For teachers</p>
+        <h1 style="font-size:clamp(26px,5vw,36px)">Teacher view</h1>
+        <p id="tLockMsg"></p>
+        <div class="field">
+          <label for="pass">Passcode</label>
+          <input id="pass" type="password" autocomplete="off" spellcheck="false" maxlength="40">
+        </div>
+        <div class="row"><button id="unlock" class="btn primary" type="button">Open</button><span class="status" id="tLockErr" role="status"></span></div>
+      </div>
+      <div id="tMain" hidden>
+        <div class="card">
+          <p class="eyebrow">For teachers</p>
+          <h1 style="font-size:clamp(26px,5vw,36px)">Your students' results</h1>
+          <p id="tIntro"></p>
+          <p><b id="tCount"></b></p>
+          <div class="row">
+            <button id="analyse" class="btn primary" type="button">Show results</button>
+            <button id="example" class="btn ghost" type="button">Show example data</button>
+            <button id="clear" class="btn ghost" type="button">Delete results held here</button>
+            <button id="relock" class="linkbtn" type="button">Lock</button>
+          </div>
+          <details style="margin-top:14px">
+            <summary>Add exported data (CSV) from earlier or from other devices</summary>
+            <p class="muted small">Paste rows from a raw data export. You can paste several exports one after another. Duplicates are ignored.</p>
+            <textarea id="csvIn" spellcheck="false" placeholder="response_id,survey_version,round,cohort,age_band,q01_…"></textarea>
+            <div class="row" style="margin-top:10px"><button id="csvAdd" class="btn ghost" type="button">Add to results</button><span class="status" id="csvMsg" role="status"></span></div>
+          </details>
+          <p class="muted small" style="margin-top:12px">Please share results only with people who need them, and avoid reporting groups so small that a student could be identified.</p>
+        </div>
+        <div id="results" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Made for schools using the Digital Wellbeing Security Framework (DWSF).</span>
+    <a href="#teacher" id="toTeacher" class="btn ghost">Teacher dashboard</a>
+    <a href="#" id="footPrivacy">Privacy notice</a>
+    <a href="#" id="toSurvey" class="btn ghost" hidden>Back to the check-in</a>
+  </footer>
+</div>
+
+<button class="helpfab" id="helpBtn" type="button" aria-haspopup="dialog">Need help now?</button>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="card panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">You are not alone</h2>
+    <p>If something online is worrying or scaring you, you are not in trouble. Talk to someone today.</p>
+    <div class="contact"><b>At school</b><span id="helpSchool"></span></div>
+    <div class="contact"><b>Child helpline</b><span id="helpLine"></span></div>
+    <p><b id="helpEmergency"></b></p>
+    <ol class="steps">
+      <li>Stop replying to the person.</li>
+      <li>Take screenshots before you delete anything.</li>
+      <li>Tell an adult you trust. It is okay to say it is hard.</li>
+      <li>Block and report the account.</li>
+    </ol>
+    <button id="closeHelp" class="btn primary" type="button">Close</button>
+  </div>
+</div>
+
+<div class="overlay" id="pOverlay" hidden>
+  <div class="card panel" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <h2 id="pTitle">Your privacy</h2>
+    <p><b>Short version:</b> this check-in does not ask who you are. Your answers have no name, school or class on them.</p>
+    <ul class="steps" id="pList"></ul>
+    <p class="small muted">Loading any web page involves a normal request to the website's host, which may keep standard technical logs (such as an IP address). Your answers are never part of that. The full notice explains this.</p>
+    <p><a id="pLink" href="privacy-notice-4cs.html" target="_blank" rel="noopener noreferrer">Read the full privacy notice</a></p>
+    <button id="closePrivacy" class="btn primary" type="button">Close</button>
+  </div>
+</div>
+
+<noscript><p style="padding:16px">This check-in needs JavaScript to run.</p></noscript>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= SETTINGS: edit these before use ================= */
+var ENDPOINT="";   /* Leave empty to keep everything on this device. To collect responses centrally, put your collection URL here (see the hosting guide), and add its origin to connect-src in the Content-Security-Policy tag at the top of this file. */
+var PRIVACY_URL="privacy-notice-4cs.html";
+var HELP={
+  school:"[Add your school contact: name and where to find them]",
+  line:"[Add your local child helpline: name and number]",
+  emergency:"If you are in danger right now, call your local emergency number."
+};
+/* Optional group labels set by the teacher in the web address, never typed by students:
+   yourpage.html?c=SCHOOL7B&r=baseline   (c = school or class label, r = survey round, e.g. baseline, term2) */
+/* =================================================================== */
+
+var VERSION="4cs-1";
+var params=new URLSearchParams(location.search);
+function tagParam(n){var v=params.get(n)||"";return /^[A-Za-z0-9_-]{1,20}$/.test(v)?v:"";}
+var COHORT=tagParam("c"),ROUND=tagParam("r");
+
+var TH=["see","feel","manage","help"];
+var THEME={
+  see:{n:"What you see or hear about",d:"What students are seeing",ctx:null},
+  feel:{n:"How it makes you feel",d:"How it affects them",ctx:"feel_how"},
+  manage:{n:"What you would do",d:"How they would handle it",ctx:null},
+  help:{n:"Who you would turn to",d:"Getting help",ctx:"help_barrier"}
+};
+/* o(text, concernFlag, isNoneOption). text = [12-17 wording, 8-11 wording] or one string for both. concernFlag 1 = answer points to a risk or gap, 0 = reassuring, undefined = not scored. */
+function O(t,c,x){return {t:t,c:c,x:!!x};}
+var Q=[
+ {id:"see_content",th:"see",cc:"Content",s:"Seeing upsetting content",
+  t:["How often do you see things online that are scary, violent or upsetting? For example fights, self-harm, hateful posts or very adult content.","How often do you see things online that are scary, nasty or not meant for kids?"],
+  w:["Harmful content is one of the four main kinds of online risk. Knowing how common it is for your age group shows whether students are running into it.","Some things online are not meant for kids. We want to know how often kids see them."],
+  o:[O("Never",0),O("Once or twice",0),O("Sometimes",1),O("Often",1)],
+  yes:"regularly see upsetting or harmful content",no:"do not regularly see upsetting or harmful content",
+  act:"Check filtering and reporting on school networks, teach students to leave upsetting content quickly, and show parents how to set controls at home."},
+ {id:"see_contact",th:"see",cc:"Contact",s:"Strangers making contact",
+  t:["How often do people you do not know try to message you, or other people your age? For example strangers who ask to chat, follow you or send pictures.","How often does someone you do not know try to talk to you, or to kids you know, online?"],
+  w:["Contact from strangers is the second main kind of online risk. It is how grooming and pressure often start, so it helps to know how common it is.","Sometimes people you do not know try to talk to kids online. We want to know how often that happens."],
+  o:[O("Never",0),O("Once or twice",0),O("Sometimes",1),O("Often",1)],
+  yes:"regularly see strangers trying to make contact",no:"do not regularly see strangers trying to make contact",
+  act:"Teach how strangers pretend to be someone else, and practise saying no, blocking and telling an adult. Encourage private accounts."},
+ {id:"see_conduct",th:"see",cc:"Conduct",s:"Bullying and unkind behaviour",
+  t:["How often do you see or hear about people your age being mean or bullying others online, or sharing someone's photos without permission?","How often do you see or hear about kids being unkind to others online, or sharing someone's picture without asking?"],
+  w:["Conduct means how people treat each other online, including bullying. It shows whether unkind behaviour is normal in your school.","How kids treat each other online matters. We want to know how often kids see unkind things."],
+  o:[O("Never",0),O("Once or twice",0),O("Sometimes",1),O("Often",1)],
+  yes:"regularly see bullying or unkind behaviour",no:"do not regularly see bullying or unkind behaviour",
+  act:"Agree clear rules for group chats, teach bystander actions (check on the person, do not share, report), and make sure students know how bullying is handled."},
+ {id:"see_contract",th:"see",cc:"Contract",s:"Scams and pressure to spend",
+  t:["How often do you see scams, fake prizes, pressure to spend money, or tricky pop-ups in games and apps?","How often do you see fake prizes, tricks, or pop-ups in games and apps that want your money or details?"],
+  w:["Contract risks are about money, tricks and giving away personal details. They are easy to miss, so it helps to know how often students meet them.","Some games and apps try to trick kids into spending money or sharing details. We want to know how often that happens."],
+  o:[O("Never",0),O("Once or twice",0),O("Sometimes",1),O("Often",1)],
+  yes:"regularly meet scams or pressure to spend",no:"do not regularly meet scams or pressure to spend",
+  act:"Run a short lesson on common tricks (fake prizes, 'limited offers', in-game spending pressure) and one rule: never pay or share details without asking an adult."},
+
+ {id:"feel_how",th:"feel",m:1,s:"Feelings after upsetting things",
+  t:["When something upsetting happens online, how does it usually make you feel? Pick all that apply.","When something upsetting happens online, how does it make you feel? Pick all that apply."],
+  w:["Feelings are the first sign that something has affected a young person. This is not scored: it just shows which feelings are most common.","How you feel matters. This shows which feelings are most common. There are no right or wrong answers."],
+  o:[O(["Worried or scared","Worried or scared"]),O("Sad or down"),O("Angry"),O(["Embarrassed or ashamed","Embarrassed"]),O(["Confused","Mixed up or confused"]),O(["It does not really bother me","It does not bother me"],undefined,true)],
+  act:"Use the most common feelings in lessons: name them, say they are normal, and show what helps (stepping away, talking to someone, taking a break from the device)."},
+ {id:"feel_often",th:"feel",s:"Feeling worse about themselves",
+  t:["How often do you feel worse about yourself after being online? For example about your looks, your life or your friends.","How often do you feel sad or worried after using apps or games?"],
+  w:["Comparing yourself with others online can change how people feel about themselves. This tells your school how common that is.","Sometimes things we see online make us feel sad or worried. This helps your school know how to support kids."],
+  o:[O("Never",0),O("Rarely",0),O("Sometimes",1),O("Often",1)],
+  yes:"often feel worse about themselves after being online",no:"do not often feel worse about themselves after being online",
+  act:"Run a session on healthy scrolling and comparing, and share the result (no names) with wellbeing staff. Watch for students who seem withdrawn."},
+ {id:"feel_affect",th:"feel",s:"Effect on sleep, school or mood",
+  t:["How much does what you see online affect your sleep, schoolwork or mood?","Does what you see online keep you awake, or make it hard to listen and learn at school?"],
+  w:["If online experiences follow students into the night or the classroom, they are having a real effect. This shows how widespread that is.","We want to know if what happens online ever makes sleeping or learning harder."],
+  o:[O(["Not at all","Never"],0),O(["A little","A little"],0),O(["Quite a lot","Sometimes"],1),O(["A lot","Often"],1)],
+  yes:"say online experiences affect their sleep, schoolwork or mood",no:"say online experiences do not much affect their sleep, schoolwork or mood",
+  act:"Talk to students and parents about screen-free wind-down before bed, and make sure students know where to go if something is affecting schoolwork. Consider pastoral follow-up."},
+
+ {id:"manage_content",th:"manage",cc:"Content",s:"Handling upsetting content",
+  t:["You are sent a video that is violent or very upsetting. What would you most likely do?","You are sent a video that is scary or upsetting. What would you most likely do?"],
+  w:["What students do with harmful content decides whether it spreads. Closing, reporting and telling someone stops it.","What you do with a scary video can help or harm. We want to know what kids would do."],
+  o:[O(["Keep watching it","Keep watching it"],1),O(["Send it to friends","Send it to friends"],1),O(["Close it and move on","Close it and move on"],0),O(["Close it, report it, and tell someone if it upset me","Close it, tell the app, and tell a grown-up if it upset me"],0)],
+  yes:"would keep watching or share upsetting content",no:"would deal with upsetting content safely",
+  act:"Practise what to do with upsetting content: close it, do not share it, report it, and tell someone if it upset you. Explain that sharing spreads harm."},
+ {id:"manage_contact",th:"manage",cc:"Contact",s:"Handling a stranger's request",
+  t:["Someone you have never met messages you and asks for a photo of you. What would you do?","Someone you do not know online asks you to send a picture of yourself. What would you do?"],
+  w:["This is how grooming often starts. Knowing what to do straight away makes it much harder for someone to succeed.","Some people online pretend to be kids or friends. Knowing what to do keeps you safe."],
+  o:[O(["Send it if they seem friendly","Send it if they seem nice"],1),O(["Reply to ask who they are","Reply to ask who they are"],1),O("Ignore the message",0),O(["Not send it, block them and tell someone I trust","Not send it, block them and tell a grown-up I trust"],0)],
+  yes:"would respond to a stranger who asks for a photo",no:"would refuse a stranger who asks for a photo",
+  act:"Rehearse this exact scenario in class: do not send, block, report, tell an adult. Explain that an adult who asks for pictures is the one doing wrong, and it is never the child's fault."},
+ {id:"manage_conduct",th:"manage",cc:"Conduct",s:"Supporting a friend who is picked on",
+  t:["A friend is being picked on in a group chat. What are you most likely to do?","A friend is being picked on in a group chat. What would you most likely do?"],
+  w:["People who see bullying have real power. A private message can help someone feel less alone, and reporting can stop it spreading.","What friends do really matters. A kind message helps, and telling a grown-up can stop it."],
+  o:[O(["Join in or laugh along","Join in or laugh"],1),O(["Do nothing, it is not my business","Do nothing, it is not my problem"],1),O(["Message my friend privately to check they are OK","Send my friend a kind message"],0),O(["Check on my friend and tell an adult or report the chat","Be kind to my friend and tell a grown-up"],0)],
+  yes:"would join in or stay out when a friend is picked on",no:"would support a friend who is picked on",
+  act:"Teach bystander actions: message the person privately, do not join in or share, report the chat, tell an adult."},
+ {id:"manage_contract",th:"manage",cc:"Contract",s:"Handling scams and 'free' offers",
+  t:["A game or app offers a free prize or a limited-time deal if you click, pay or enter your details. What would you do?","A game or app says you can win a free prize if you click or share your details. What would you do?"],
+  w:["Scams work by rushing people. Pausing to check is the best protection, so we want to know what students would do.","Tricks in games and apps want you to rush. Stopping to check keeps you safe."],
+  o:[O(["Click to see what it is","Click to see what it is"],1),O(["Pay or share my details","Share my details or ask for money"],1),O("Ignore it",0),O(["Check with a trusted adult or report it as a scam","Ask a grown-up and tell the app it is a trick"],0)],
+  yes:"would click, pay or share details for a 'free prize'",no:"would ignore or check a 'free prize' offer",
+  act:"Teach a pause-and-check habit: never click, pay or share details for an unexpected offer. Show how to report scams and check with an adult."},
+
+ {id:"help_who",th:"help",s:"Telling someone",
+  t:["If something online worried you, who would you tell first?","If something online worried you, who would you tell first?"],
+  w:["Many young people do not tell anyone. Knowing who students would turn to shows whether your school's help routes are being used.","It helps to tell someone. We want to know who kids would tell first."],
+  o:[O(["I would keep it to myself","I would keep it to myself"],1),O("A friend",0),O(["A parent or carer","Mum, Dad or a carer"],0),O(["A teacher or another adult at school","A teacher or another grown-up at school"],0),O(["A helpline or website","A helpline or website for kids"],0)],
+  yes:"would keep a worry to themselves",no:"would tell someone",
+  act:"Name the trusted adults at school, put their names and faces where students will see them, and say out loud that telling is never a bad thing."},
+ {id:"help_report",th:"help",s:"Knowing how to block and report",
+  t:["Do you know how to block or report someone on the apps and games you use?","Do you know how to block someone, or tell the app about someone who is being unkind?"],
+  w:["Blocking and reporting only work when students know where the buttons are. Knowing how lets you act quickly.","Apps have buttons to block and report. Knowing where they are helps you stay safe."],
+  o:[O("Yes, on all of them",0),O("On some of them",1),O("I am not sure",1),O("No",1)],
+  yes:"are not confident they can block and report on every app they use",no:"know how to block and report on the apps they use",
+  act:"Run a 10-minute demonstration of blocking and reporting on the apps your students actually use, and let them try it on their own phones."},
+ {id:"help_barrier",th:"help",m:1,s:"What stops students asking for help",
+  t:["What might stop you telling an adult about something online? Pick all that apply.","What might stop you telling a grown-up about something online? Pick all that apply."],
+  w:["Knowing what holds young people back shows schools how to make it safer to speak up. This is not scored.","Knowing what makes telling hard helps grown-ups make it feel safe."],
+  o:[O("I would be scared of getting in trouble"),O(["I would worry they would take my phone or devices","I would worry they would take my device"]),O("I would feel embarrassed"),O(["I do not think they would understand","I do not think they would get it"]),O("I would not know who to tell"),O("I would worry it would make things worse"),O("Nothing would stop me",undefined,true)],
+  act:"Respond to the top barrier directly. For example, if it is 'getting in trouble', announce a no-blame approach; if it is 'losing my phone', agree how adults will respond before students tell."}
+];
+var NQ=Q.length;
+function isFlag(q){return !q.m&&q.o.some(function(o){return o.c!==undefined;});}
+function T(x,age){return Array.isArray(x)?(age==="Y"?x[1]:x[0]):x;}
+function $(s){return document.querySelector(s);}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function pad(n){return n<10?"0"+n:""+n;}
+
+/* ---- Data fields (one source of truth for CSV export and import) ---- */
+var FIELDS=[{k:"meta",name:"response_id"},{k:"meta",name:"survey_version"},{k:"meta",name:"round"},{k:"meta",name:"cohort"},{k:"meta",name:"age_band"}];
+Q.forEach(function(q,i){
+  if(q.m)q.o.forEach(function(o,k){FIELDS.push({k:"m",q:i,o:k,name:"q"+pad(i+1)+"_"+q.id+"_"+(k+1)});});
+  else FIELDS.push({k:"s",q:i,name:"q"+pad(i+1)+"_"+q.id});
+});
+var HEADER=FIELDS.map(function(f){return f.name;}).join(",");
+function rowFields(r){
+  return FIELDS.map(function(f){
+    if(f.k==="meta"){return f.name==="response_id"?r.id:f.name==="survey_version"?VERSION:f.name==="round"?r.round:f.name==="cohort"?r.cohort:(r.age==="Y"?"8-11":"12-17");}
+    var a=r.ans[f.q];if(a.skip)return "skip";
+    return f.k==="s"?String(a.idx+1):String((a.mask>>f.o)&1);
+  });
+}
+function rowString(r){return rowFields(r).join(",");}
+function parseRow(parts){
+  if(parts.length!==FIELDS.length)return null;
+  if(parts[1]!==VERSION)return null;
+  var id=parts[0];if(!/^[A-Za-z0-9_-]{4,40}$/.test(id))return null;
+  var age=parts[4]==="8-11"?"Y":parts[4]==="12-17"?"T":null;if(!age)return null;
+  if(parts[2]&&!/^[A-Za-z0-9_-]{1,20}$/.test(parts[2]))return null;
+  if(parts[3]&&!/^[A-Za-z0-9_-]{1,20}$/.test(parts[3]))return null;
+  var ans=[],pos=5;
+  for(var i=0;i<NQ;i++){
+    var q=Q[i];
+    if(q.m){
+      var mask=0,skip=false;
+      for(var k=0;k<q.o.length;k++){var v=parts[pos++];if(v==="skip")skip=true;else if(v==="1")mask|=(1<<k);else if(v!=="0")return null;}
+      ans.push(skip||!mask?{skip:true}:{mask:mask});
+    }else{
+      var v2=parts[pos++];
+      if(v2==="skip"){ans.push({skip:true});continue;}
+      var n=parseInt(v2,10);if(!(n>=1&&n<=q.o.length)||String(n)!==v2)return null;
+      ans.push({idx:n-1});
+    }
+  }
+  return {id:id,round:parts[2],cohort:parts[3],age:age,ans:ans};
+}
+function newId(){
+  var a=new Uint8Array(8);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(var i=0;i<8;i++)a[i]=Math.floor(Math.random()*256);
+  return Array.prototype.map.call(a,function(b){return (b<16?"0":"")+b.toString(16);}).join("");
+}
+
+/* ---- Privacy wording depends on whether central collection is on ---- */
+var CENTRAL=!!ENDPOINT;
+var PRIV=CENTRAL?[
+  "We do not ask for your name, your school or your class.",
+  "Your answers are sent without your name to a secure store run by the organisation that provides this check-in.",
+  "Nothing in the answers says who you are. They are only looked at as a group.",
+  "No cookies, no tracking, no accounts and no adverts.",
+  "Your teacher sees combined results, not what one person answered."
+]:[
+  "We do not ask for your name, your school or your class.",
+  "Your answers never leave this device. Nothing is sent over the internet.",
+  "No cookies, no tracking, no accounts and no adverts.",
+  "Answers are only held in this page's memory. They are wiped when the page is closed or refreshed.",
+  "Your teacher sees combined results, not what one person answered."
+];
+PRIV.forEach(function(t){$("#privList").appendChild(el("li",null,t));});
+(CENTRAL?[
+  "It does not ask for your name, school, class, email or any other detail that says who you are.",
+  "Your answers are sent without your name to a secure store. They are only used as part of group results.",
+  "It does not use cookies, local storage, analytics, adverts or third-party scripts or fonts.",
+  "You can skip any question.",
+  "Your teacher sees combined results for the group. They are not told who answered what."
+]:[
+  "It does not ask for your name, school, class, email or any other detail that says who you are.",
+  "Your answers stay in this page's memory on this device. They are not uploaded, emailed or saved to a database.",
+  "When the page is closed or refreshed, every answer is deleted.",
+  "It does not use cookies, local storage, analytics, adverts or third-party scripts or fonts.",
+  "You can skip any question. Your teacher sees combined results, not what one person answered."
+]).forEach(function(t){$("#pList").appendChild(el("li",null,t));});
+
+/* ---- Student flow ---- */
+var state={age:null,i:0,ans:[]};
+var tally=[];
+var screens=["welcome","quiz","done","teacher"];
+function show(name){
+  screens.forEach(function(s){$("#"+s).hidden=(s!==name);});
+  var teacher=name==="teacher";
+  $("#toTeacher").hidden=teacher;$("#toSurvey").hidden=!teacher;
+  var card=$("#"+name);card.classList.remove("enter");void card.offsetWidth;card.classList.add("enter");
+}
+document.querySelectorAll("[data-age]").forEach(function(b){
+  b.addEventListener("click",function(){
+    state.age=b.getAttribute("data-age");
+    document.querySelectorAll("[data-age]").forEach(function(x){
+      var on=x===b;x.setAttribute("aria-checked",on?"true":"false");x.className="btn "+(on?"primary":"ghost");
+    });
+    $("#start").disabled=false;
+  });
+});
+$("#start").addEventListener("click",function(){state.i=0;state.ans=[];show("quiz");renderQ();});
+function answered(i){var a=state.ans[i];return !!a&&(a.skip||a.idx!==undefined||a.mask!==undefined);}
+function themePos(q){return TH.indexOf(q.th)+1;}
+function renderQ(){
+  var q=Q[state.i],age=state.age;
+  var blocks=$("#blocks");blocks.innerHTML="";
+  for(var k=0;k<NQ;k++)blocks.appendChild(el("span","blk"+(k<state.i?" done":(k===state.i?" cur":""))));
+  $("#qtheme").textContent="Part "+themePos(q)+" of 4: "+THEME[q.th].n;
+  $("#qcount").textContent="Question "+(state.i+1)+" of "+NQ;
+  $("#qtext").textContent=T(q.t,age);
+  $("#qwhy").textContent=T(q.w,age);
+  var box=$("#opts");
+  Array.prototype.slice.call(box.querySelectorAll("label")).forEach(function(n){n.remove();});
+  box.classList.toggle("multi",!!q.m);
+  var cur=state.ans[state.i]||{};
+  q.o.forEach(function(o,k){
+    var lab=el("label","opt"),inp=document.createElement("input");
+    inp.type=q.m?"checkbox":"radio";inp.name="qopt";inp.value=k;
+    inp.checked=q.m?(cur.mask!==undefined&&(cur.mask&(1<<k))!==0):(cur.idx===k);
+    inp.addEventListener("change",function(){onPick(inp,k);});
+    lab.appendChild(inp);lab.appendChild(el("span","mark"));lab.appendChild(el("span","txt",T(o.t,age)));
+    box.appendChild(lab);
+  });
+  $("#next").textContent=(state.i===NQ-1)?"Finish":"Next";
+  $("#next").disabled=!(cur.idx!==undefined||cur.mask!==undefined);
+  $("#back").textContent=state.i===0?"Back to start":"Back";
+  var card=$("#quiz");card.classList.remove("enter");void card.offsetWidth;card.classList.add("enter");
+  $("#qtext").focus({preventScroll:true});window.scrollTo(0,0);
+}
+function onPick(inp,k){
+  var q=Q[state.i],inputs=Array.prototype.slice.call($("#opts").querySelectorAll("input"));
+  if(!q.m){state.ans[state.i]={idx:k};}
+  else{
+    var opt=q.o[k];
+    if(inp.checked)inputs.forEach(function(n,j){if(j!==k&&(opt.x||q.o[j].x))n.checked=false;});
+    var mask=0;inputs.forEach(function(n,j){if(n.checked)mask|=(1<<j);});
+    state.ans[state.i]=mask?{mask:mask}:{};
+  }
+  $("#next").disabled=!answered(state.i);
+}
+$("#next").addEventListener("click",function(){if(!answered(state.i))return;if(state.i<NQ-1){state.i++;renderQ();}else finish();});
+$("#skip").addEventListener("click",function(){state.ans[state.i]={skip:true};if(state.i<NQ-1){state.i++;renderQ();}else finish();});
+$("#back").addEventListener("click",function(){if(state.i===0)show("welcome");else{state.i--;renderQ();}});
+function finish(){
+  var ans=[];for(var i=0;i<NQ;i++)ans.push(state.ans[i]&&answered(i)?state.ans[i]:{skip:true});
+  var rec={id:newId(),round:ROUND,cohort:COHORT,age:state.age,ans:ans};
+  show("done");window.scrollTo(0,0);
+  if(!CENTRAL){tally.push(rec);$("#doneMsg").textContent="Nothing was sent over the internet. When the page is closed, the answers are wiped.";return;}
+  $("#doneMsg").textContent="Sending your answers without your name...";
+  try{
+    fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({row:rowString(rec)}),credentials:"omit",referrerPolicy:"no-referrer",mode:"cors",keepalive:true})
+      .then(function(r){if(!r.ok)throw new Error("x");$("#doneMsg").textContent="Your answers were sent without your name.";})
+      .catch(function(){tally.push(rec);$("#doneMsg").textContent="We could not send your answers just now, so they are kept on this device for your teacher.";});
+  }catch(e){tally.push(rec);$("#doneMsg").textContent="We could not send your answers just now, so they are kept on this device for your teacher.";}
+}
+$("#again").addEventListener("click",function(){
+  state={age:null,i:0,ans:[]};$("#start").disabled=true;
+  document.querySelectorAll("[data-age]").forEach(function(x){x.setAttribute("aria-checked","false");x.className="btn ghost";});
+  show("welcome");window.scrollTo(0,0);
+});
+
+/* ---- Help and privacy panels ---- */
+$("#helpSchool").textContent=HELP.school;$("#helpLine").textContent=HELP.line;$("#helpEmergency").textContent=HELP.emergency;
+var lastFocus=null,pFocus=null;
+function openHelp(){lastFocus=document.activeElement;$("#overlay").hidden=false;$("#closeHelp").focus();}
+function closeHelp(){$("#overlay").hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+function openP(){pFocus=document.activeElement;$("#pOverlay").hidden=false;$("#closePrivacy").focus();}
+function closeP(){$("#pOverlay").hidden=true;if(pFocus&&pFocus.focus)pFocus.focus();}
+$("#helpBtn").addEventListener("click",openHelp);$("#openHelp2").addEventListener("click",openHelp);$("#closeHelp").addEventListener("click",closeHelp);
+$("#overlay").addEventListener("click",function(e){if(e.target===$("#overlay"))closeHelp();});
+$("#pLink").setAttribute("href",PRIVACY_URL);
+$("#openPrivacy").addEventListener("click",openP);$("#closePrivacy").addEventListener("click",closeP);
+$("#pOverlay").addEventListener("click",function(e){if(e.target===$("#pOverlay"))closeP();});
+$("#footPrivacy").addEventListener("click",function(e){e.preventDefault();openP();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("#overlay").hidden)closeHelp();if(!$("#pOverlay").hidden)closeP();}});
+window.addEventListener("beforeunload",function(e){if(tally.length){e.preventDefault();e.returnValue="";}});
+
+/* ================= Teacher results ================= */
+var dash={recs:[],example:false,cohort:"ALL",age:"ALL",round:"ALL"};
+var imported=[];
+function pct(n,d){return d?Math.round(n/d*100):0;}
+function csvCell(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function csvLine(a){return a.map(csvCell).join(",");}
+
+function band(p){return p>=50?["high","High concern"]:(p>=25?["some","Some concern"]:["good","Going well"]);}
+function bandTag(p){var b=band(p);return el("span","band "+b[0],b[1]);}
+function phrase(p){return p>=90?"Almost all students":p>=70?"Most students":p>=50?"More than half of students":p>=30?"Many students":p>=15?"Some students":p>=5?"A few students":p>0?"Very few students":"No students";}
+function stat(rs,i){
+  var q=Q[i],n=0,sk=0,con=0,counts=q.o.map(function(){return 0;});
+  rs.forEach(function(r){
+    var a=r.ans[i];if(a.skip){sk++;return;}
+    n++;
+    if(q.m){q.o.forEach(function(o,k){if((a.mask>>k)&1)counts[k]++;});}
+    else{counts[a.idx]++;if(q.o[a.idx].c===1)con++;}
+  });
+  return {n:n,sk:sk,con:con,counts:counts,p:(isFlag(q)&&n)?Math.round(con/n*100):null};
+}
+function sentence(i,st){
+  var q=Q[i];
+  if(st.p>=50)return phrase(st.p)+" ("+st.p+"%) "+q.yes+".";
+  return phrase(100-st.p)+" ("+(100-st.p)+"%) "+q.no+".";
+}
+function topOpt(i,st,skipNone){
+  var q=Q[i],best=-1,bc=0;
+  st.counts.forEach(function(c,k){if(skipNone&&q.o[k].x)return;if(c>bc){bc=c;best=k;}});
+  return best<0?null:{t:T(q.o[best].t,"T"),c:bc,p:pct(bc,st.n)};
+}
+function themeP(rs,t){
+  var ps=[];
+  Q.forEach(function(q,i){if(q.th===t&&isFlag(q)){var s=stat(rs,i);if(s.p!==null)ps.push(s.p);}});
+  return ps.length?Math.round(ps.reduce(function(a,b){return a+b;},0)/ps.length):null;
+}
+function barRow(label,p,valText,cls,strong){
+  var r=el("div","brow"),l=el("div","lab"+(strong?" top":""),label),b=el("div","bar"),i=document.createElement("i");
+  i.className=cls||"";i.style.width=Math.max(0,Math.min(100,p))+"%";b.appendChild(i);
+  r.appendChild(l);r.appendChild(b);r.appendChild(el("div","val",valText));return r;
+}
+function note(label,text,cls){var d=el("div","expl"+(cls?" "+cls:""));d.appendChild(el("b",null,label));d.appendChild(document.createTextNode(text));return d;}
+function filtered(){
+  return dash.recs.filter(function(r){
+    return (dash.cohort==="ALL"||r.cohort===dash.cohort)&&(dash.age==="ALL"||r.age===dash.age)&&(dash.round==="ALL"||r.round===dash.round);
+  });
+}
+function uniq(arr){return arr.filter(function(v,i){return arr.indexOf(v)===i;});}
+function lab(v,none){return v===""?none:v;}
+
+function renderResults(){
+  var host=$("#results");host.innerHTML="";
+  if(!dash.recs.length){host.appendChild(el("p","muted","No responses yet. Ask students to complete the check-in, or add exported data."));return;}
+  if(dash.example)host.appendChild(el("div","banner","Example data. These are made-up responses to show how the results look."));
+
+  var cohorts=uniq(dash.recs.map(function(r){return r.cohort;})).sort();
+  var rounds=uniq(dash.recs.map(function(r){return r.round;})).sort();
+  var f=el("div","filters");
+  function mkSel(id,label,opts,cur,onch){
+    var d=el("div","field"),l=el("label",null,label);l.setAttribute("for",id);
+    var s=document.createElement("select");s.id=id;
+    opts.forEach(function(p){var o=el("option",null,p[1]);o.value=p[0];s.appendChild(o);});
+    s.value=cur;s.addEventListener("change",function(){onch(s.value);renderResults();});
+    d.appendChild(l);d.appendChild(s);f.appendChild(d);
+  }
+  if(cohorts.length>1)mkSel("fC","School or class",[["ALL","All"]].concat(cohorts.map(function(c){return [c,lab(c,"(no label)")];})),dash.cohort,function(v){dash.cohort=v;});
+  if(rounds.length>1)mkSel("fR","Survey round",[["ALL","All rounds together"]].concat(rounds.map(function(c){return [c,lab(c,"(no label)")];})),dash.round,function(v){dash.round=v;});
+  mkSel("fA","Age group",[["ALL","All ages"],["Y","8 to 11"],["T","12 to 17"]],dash.age,function(v){dash.age=v;});
+  host.appendChild(f);
+
+  var rs=filtered();
+  if(!rs.length){host.appendChild(el("p",null,"No students match these filters."));return;}
+  var N=rs.length;
+  var S=Q.map(function(q,i){return stat(rs,i);});
+  var skipTot=0;S.forEach(function(s){skipTot+=s.sk;});
+
+  /* how to read */
+  var how=document.createElement("details");how.className="howto";how.open=true;
+  how.appendChild(el("summary",null,"How to read this page (30 seconds)"));
+  var hl=document.createElement("ul");hl.className="steps";
+  ["Each question has some answers that point to a risk or a gap. We call these a 'concerning answer'. For example, 'I would keep it to myself' when asked who they would tell.",
+   "Each bar shows how many students gave a concerning answer. A longer bar means more students are affected. 'High concern' is half or more of students, 'Some concern' is a quarter to under half, and 'Going well' is under a quarter.",
+   "These are rules of thumb to show where to look first. This is a snapshot of how students feel today. It is not a test, and it says nothing about any single student."].forEach(function(t){hl.appendChild(el("li",null,t));});
+  how.appendChild(hl);host.appendChild(how);
+
+  /* count line */
+  var small=N<10;
+  var cl=el("p","countline");cl.appendChild(el("b",null,N+" student"+(N===1?"":"s")+" surveyed"));
+  cl.appendChild(document.createTextNode(" · "+pct(skipTot,N*NQ)+"% of answers skipped"));
+  host.appendChild(cl);
+  if(small)host.appendChild(el("div","banner","Only "+N+" students: treat this as a rough guide. With fewer than about 10 students, one child can change the picture and could be recognised."));
+
+  /* rankings */
+  var flagged=[];Q.forEach(function(q,i){if(S[i].p!==null)flagged.push(i);});
+  var byHigh=flagged.slice().sort(function(a,b){return S[b].p-S[a].p||S[b].n-S[a].n;});
+  var byGood=byHigh.slice().reverse();
+
+  /* key insights */
+  var sec=el("div","sec");sec.appendChild(el("h2",null,"Key insights"));
+  var ins=[],used={};
+  function addIns(i){if(used[i])return;used[i]=1;ins.push(sentence(i,S[i]));}
+  if(byHigh.length){addIns(byHigh[0]);addIns(byGood[0]);}
+  TH.forEach(function(t){
+    var qs=byHigh.filter(function(i){return Q[i].th===t;});
+    if(qs.length)addIns(qs[0]);
+  });
+  var feelI=Q.findIndex(function(q){return q.id==="feel_how";}),tf=topOpt(feelI,S[feelI],true);
+  if(tf&&S[feelI].n)ins.push('The most common feeling after something upsetting is "'+tf.t+'" ('+tf.p+'% of students).');
+  var barI=Q.findIndex(function(q){return q.id==="help_barrier";}),tb=topOpt(barI,S[barI],true);
+  if(tb&&S[barI].n)ins.push('The biggest thing that would stop students telling an adult is "'+tb.t+'" ('+tb.p+'% of students).');
+  var ul=document.createElement("ul");ul.className="insights";
+  ins.slice(0,8).forEach(function(t){ul.appendChild(el("li",null,t));});
+  sec.appendChild(ul);host.appendChild(sec);
+
+  /* theme cards */
+  var tc=el("div","sec");tc.appendChild(el("h2",null,"At a glance: the four areas"));
+  tc.appendChild(el("p","muted small","The percentage is the average share of students who gave a concerning answer across that area's questions. Lower is better."));
+  var grid=el("div","themes");
+  TH.forEach(function(t,ti){
+    var p=themeP(rs,t),c=el("div","tcard");
+    c.appendChild(el("p","eyebrow","Part "+(ti+1)));
+    c.appendChild(el("h3",null,THEME[t].d));
+    if(p===null){c.appendChild(el("p","muted","No answers."));grid.appendChild(c);return;}
+    var b=band(p),big=el("div","big "+b[0],p+"%");c.appendChild(big);
+    c.appendChild(bandTag(p));
+    c.appendChild(el("p","small muted","of students gave a concerning answer, on average"));
+    var qs=byHigh.filter(function(i){return Q[i].th===t;});
+    if(qs.length){var w=S[qs[0]];c.appendChild(el("p","small",w.p>=25?"Highest concern: "+Q[qs[0]].s+" ("+w.p+"% gave a concerning answer).":"Every question in this area is going well."));}
+    var cx=THEME[t].ctx;
+    if(cx){var ci=Q.findIndex(function(q){return q.id===cx;}),top=topOpt(ci,S[ci],true);
+      if(top&&S[ci].n)c.appendChild(el("p","small muted",(cx==="feel_how"?"Most common feeling: ":"Biggest barrier to telling an adult: ")+top.t+" ("+top.p+"%)."));}
+    grid.appendChild(c);
+  });
+  tc.appendChild(grid);host.appendChild(tc);
+
+  /* most concern / doing well */
+  function listSec(title,intro,idxs,good){
+    var s=el("div","sec");s.appendChild(el("h2",null,title));s.appendChild(el("p","muted small",intro));
+    idxs.forEach(function(i){
+      var st=S[i],q=Q[i],b=band(st.p);
+      var blk=el("div","qblock");
+      var h=el("h3",null,q.s);if(q.cc)h.appendChild(el("span","tag",q.cc));blk.appendChild(h);
+      blk.appendChild(barRow("Gave a concerning answer",st.p,st.con+" of "+st.n+" ("+st.p+"%)",b[0],true));
+      var pp=el("p","small");pp.appendChild(bandTag(st.p));pp.appendChild(document.createTextNode(" "+sentence(i,st)));blk.appendChild(pp);
+      if(!good)blk.appendChild(note("What to do next",q.act,"warm"));
+      s.appendChild(blk);
+    });
+    return s;
+  }
+  if(byHigh.length){
+    host.appendChild(listSec("Where concern is highest","The three questions where the most students gave a concerning answer. Start here.",byHigh.slice(0,3),false));
+    host.appendChild(listSec("Where students are doing well","The three questions where the fewest students gave a concerning answer. Keep doing what works, and praise students for it.",byGood.slice(0,3),true));
+  }
+
+  /* compare rounds */
+  var allRounds=uniq(dash.recs.filter(function(r){return (dash.cohort==="ALL"||r.cohort===dash.cohort)&&(dash.age==="ALL"||r.age===dash.age);}).map(function(r){return r.round;})).sort();
+  if(allRounds.length>1){
+    var base=dash.recs.filter(function(r){return (dash.cohort==="ALL"||r.cohort===dash.cohort)&&(dash.age==="ALL"||r.age===dash.age);});
+    var cs=el("div","sec");cs.appendChild(el("h2",null,"Change between survey rounds"));
+    cs.appendChild(el("p","muted small","Average share of students giving a concerning answer in each area. Lower is better, so a falling number means improvement. A change of fewer than 5 percentage points is shown as 'no clear change'. Different students may take each round, so treat small changes with care."));
+    var wrap=el("div","tablewrap"),tb2=document.createElement("table"),hr=document.createElement("tr");
+    hr.appendChild(el("th",null,"Area"));allRounds.forEach(function(r){var rr=base.filter(function(x){return x.round===r;});hr.appendChild(el("th",null,lab(r,"(no label)")+" (n="+rr.length+")"));});hr.appendChild(el("th",null,"Change, first to last"));tb2.appendChild(hr);
+    TH.forEach(function(t){
+      var tr=document.createElement("tr");tr.appendChild(el("td",null,THEME[t].d));
+      var vals=allRounds.map(function(r){return themeP(base.filter(function(x){return x.round===r;}),t);});
+      vals.forEach(function(v){tr.appendChild(el("td",null,v===null?"–":v+"%"));});
+      var a=vals[0],z=vals[vals.length-1],txt="–";
+      if(a!==null&&z!==null){var d=z-a;txt=d<=-5?"Improved (down "+(-d)+" points)":d>=5?"Worse (up "+d+" points)":"No clear change";}
+      tr.appendChild(el("td",null,txt));tb2.appendChild(tr);
+    });
+    wrap.appendChild(tb2);cs.appendChild(wrap);host.appendChild(cs);
+  }
+
+  /* every question */
+  var qd=document.createElement("details");qd.className="howto";
+  qd.appendChild(el("summary",null,"See every question and the answers students gave"));
+  qd.appendChild(el("p","muted small","Bars show the share of students who gave each answer. Answers marked 'raises a concern' count towards the concern figures above. Questions marked 'not scored' show what students said but do not count towards a concern figure."));
+  TH.forEach(function(t,ti){
+    qd.appendChild(el("h3","sub","Part "+(ti+1)+": "+THEME[t].d));
+    Q.forEach(function(q,i){
+      if(q.th!==t)return;
+      var st=S[i],b=el("div","qblock"),h=el("h3",null,"Q"+(i+1)+". "+T(q.t,"T"));
+      if(q.cc)h.appendChild(el("span","tag",q.cc));if(!isFlag(q))h.appendChild(el("span","tag","Not scored"));
+      b.appendChild(h);
+      q.o.forEach(function(o,k){
+        var p=pct(st.counts[k],st.n);
+        b.appendChild(barRow(T(o.t,"T")+(o.c===1?"  (raises a concern)":""),p,st.counts[k]+" ("+p+"%)",o.c===1?"some":"",o.c===1));
+      });
+      b.appendChild(el("p","muted small",st.n+" answered"+(st.sk?" · "+st.sk+" skipped":"")+(q.m?" · students could pick several answers, so shares add up to more than 100%":"")));
+      qd.appendChild(b);
+    });
+  });
+  host.appendChild(qd);
+
+  /* worked example */
+  var ex=document.createElement("details");ex.className="howto";
+  ex.appendChild(el("summary",null,"Worked example: how a school might use this"));
+  var eb=el("div","exbody");
+  ["Say 'Getting help' shows High concern (60%), because 'I would keep it to myself' and 'I am not sure how to block or report' were common answers, while 'What you see' shows Going well.",
+   "What it tells you: students are not meeting much harm, but if they do, many would handle it alone. The problem is not exposure, it is knowing where to turn.",
+   "Next steps: name the trusted adults and put them where students see them; run a short block-and-report demonstration; tell parents the same message. Then repeat the check-in later with the round label changed (for example ?r=term2) and compare the rounds above. A fall in the 'Getting help' figure is evidence the activities are working."].forEach(function(t){eb.appendChild(el("p",null,t));});
+  ex.appendChild(eb);host.appendChild(ex);
+
+  /* export */
+  var exs=el("div","sec");exs.appendChild(el("h2",null,"Export for analysis"));
+  exs.appendChild(el("p","muted small","Three CSV files. Open them in Excel or Google Sheets by pasting into a new sheet (use 'Split text to columns' if needed). None contain names or personal details."));
+  function exportBlock(title,desc,btn,text){
+    var box=el("div","qblock");box.appendChild(el("h3",null,title));box.appendChild(el("p","muted small",desc));
+    var det=document.createElement("details");det.appendChild(el("summary",null,"Preview"));
+    var ta=document.createElement("textarea");ta.readOnly=true;ta.value=text;ta.setAttribute("aria-label",title);det.appendChild(ta);box.appendChild(det);
+    var row=el("div","row");row.style.marginTop="12px";
+    var cb=el("button","btn primary",btn);cb.type="button";var st2=el("span","status");st2.setAttribute("role","status");
+    cb.addEventListener("click",function(){det.open=true;copyText(ta.value,st2,ta);});
+    row.appendChild(cb);row.appendChild(st2);box.appendChild(row);exs.appendChild(box);
+  }
+  exportBlock("Raw data (one row per student)","The main file for analysis. One row per anonymous response with a random ID, the round, school or class label, age band, and a number for each answer (1 = first option). Multi-answer questions have one 0/1 column per option. 'skip' means skipped. Rows are in random order. Includes all responses, not just the filtered group. Keep adding exports together to build a larger data set.","Copy raw data",rawCsv());
+  exportBlock("Codebook (what the numbers mean)","Explains every column and answer code, and which answers count as concerning. Keep it with the raw data.","Copy codebook",codebookCsv());
+  exportBlock("Summary report (for sharing)","The findings on this page with the suggested next steps. Covers the group selected in the filters ("+N+" students).","Copy summary report",summaryCsv(rs,S,flagged));
+  host.appendChild(exs);
+}
+
+function rawCsv(){
+  var order=dash.recs.slice();
+  for(var z=order.length-1;z>0;z--){var y=Math.floor(Math.random()*(z+1)),t=order[z];order[z]=order[y];order[y]=t;}
+  return [HEADER].concat(order.map(rowString)).join("\n");
+}
+function codebookCsv(){
+  var rows=[["column","question_no","theme","type_of_harm_4Cs","question_text_12_17","question_text_8_11","answer_type","answer_code","answer_text_12_17","answer_text_8_11","counts_as_concern"]];
+  rows.push(["response_id","","","","Random ID created on the device. Not linked to a person. Used to remove duplicates.","","text","","","",""]);
+  rows.push(["survey_version","","","","Version of the question set ("+VERSION+")","","text","","","",""]);
+  rows.push(["round","","","","Survey round label set by the teacher in the web address (for example baseline, term2). May be blank.","","text","","","",""]);
+  rows.push(["cohort","","","","School or class label set by the teacher in the web address. May be blank.","","text","","","",""]);
+  rows.push(["age_band","","","","Age group the student chose","","text","","8-11 or 12-17","",""]);
+  Q.forEach(function(q,i){
+    var base=[String(i+1),THEME[q.th].d,q.cc||"",T(q.t,"T"),T(q.t,"Y")];
+    if(q.m){q.o.forEach(function(o,k){
+      rows.push(["q"+pad(i+1)+"_"+q.id+"_"+(k+1)].concat(base,["multi (1 = picked, 0 = not picked, skip = skipped)",String(k+1),T(o.t,"T"),T(o.t,"Y"),""]));
+    });}
+    else q.o.forEach(function(o,k){
+      rows.push(["q"+pad(i+1)+"_"+q.id].concat(base,["single choice",String(k+1),T(o.t,"T"),T(o.t,"Y"),o.c===1?"yes":(o.c===0?"no":"not scored")]));
+    });
+  });
+  return rows.map(csvLine).join("\n");
+}
+function summaryCsv(rs,S,flagged){
+  var rows=[["Section","Item","Students answering","Students giving a concerning answer","Concern %","Rating","Finding","What to do next"]];
+  rows.push(["About this report","Group included",String(rs.length),"","","","Concern % = share of students whose answer points to a risk or a gap. High concern is 50% or more, Some concern is 25 to 49%, Going well is under 25%. Rules of thumb for planning, not standards. A snapshot, not a test.",""]);
+  TH.forEach(function(t){var p=themeP(rs,t);rows.push(["Area",THEME[t].d,"","",p===null?"":String(p),p===null?"":band(p)[1],"Average across this area's questions",""]);});
+  flagged.slice().sort(function(a,b){return S[b].p-S[a].p;}).forEach(function(i){
+    var s=S[i];rows.push(["Question",Q[i].s+(Q[i].cc?" ("+Q[i].cc+")":""),String(s.n),String(s.con),String(s.p),band(s.p)[1],sentence(i,s),Q[i].act]);
+  });
+  Q.forEach(function(q,i){if(isFlag(q))return;var s=S[i],top=topOpt(i,s,true);
+    rows.push(["Context question",q.s,String(s.n),"","","",top?'Most common answer: "'+top.t+'" ('+top.p+'% of students)':"",q.act]);});
+  return rows.map(csvLine).join("\n");
+}
+function copyText(text,statusEl,fallbackEl){
+  function fb(){if(fallbackEl){fallbackEl.focus();fallbackEl.select&&fallbackEl.select();}statusEl.textContent="Press Ctrl+C (or Cmd+C) to copy.";}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){statusEl.textContent="Copied.";},fb);else fb();}catch(e){fb();}
+}
+
+/* ---- Teacher controls ---- */
+var passcode=null;
+function refreshRecs(){
+  var seen={},out=[];
+  tally.concat(imported).forEach(function(r){if(!seen[r.id]){seen[r.id]=1;out.push(r);}});
+  dash.recs=out;dash.example=false;
+}
+function updCount(){
+  $("#tCount").textContent=tally.length+" check-in"+(tally.length===1?"":"s")+" held on this device"+(imported.length?", plus "+imported.length+" added from exported data":"")+".";
+}
+function showTally(){refreshRecs();dash.cohort="ALL";dash.age="ALL";dash.round="ALL";updCount();renderResults();}
+function lockTeacher(){
+  $("#tMain").hidden=true;$("#tLock").hidden=false;$("#pass").value="";$("#tLockErr").textContent="";
+  $("#tLockMsg").textContent=passcode===null?"Choose a passcode to open this view. It stops students seeing results on a shared device. It is a screen lock for this session only, not strong security, so do not reuse a real password.":"Enter your passcode to see the results.";
+  $("#unlock").textContent=passcode===null?"Set passcode":"Open";
+}
+function unlock(){
+  var v=$("#pass").value;
+  if(passcode===null){if(v.length<4){$("#tLockErr").textContent="Use at least 4 characters.";return;}passcode=v;}
+  else if(v!==passcode){$("#tLockErr").textContent="That passcode does not match.";return;}
+  $("#tLock").hidden=true;$("#tMain").hidden=false;
+  $("#tIntro").textContent=CENTRAL?"Responses are stored by the organisation that provides this check-in. Export the raw data from there, then add it below to see the results here. Check-ins that could not be sent are held on this device and are shown automatically. Nothing you paste is uploaded.":"Students take the check-in one after another on this device. Each finished check-in is added to a combined tally held only in this page's memory. Nothing is uploaded or saved. When you close or refresh this page the results are gone, so copy the raw data and summary report (at the bottom of the results) first. You can add earlier exports below to build up a bigger picture.";
+  showTally();
+}
+$("#unlock").addEventListener("click",unlock);
+$("#pass").addEventListener("keydown",function(e){if(e.key==="Enter")unlock();});
+$("#relock").addEventListener("click",function(){dash.recs=[];$("#results").innerHTML="";lockTeacher();});
+$("#analyse").addEventListener("click",showTally);
+$("#clear").addEventListener("click",function(){
+  if(!window.confirm("Delete all results held in this page? This cannot be undone. Copy your exports first."))return;
+  tally.length=0;imported.length=0;dash.recs=[];dash.example=false;updCount();renderResults();
+});
+$("#csvAdd").addEventListener("click",function(){
+  var lines=$("#csvIn").value.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean),ok=0,bad=0;
+  if(lines.length>20001){$("#csvMsg").textContent="Too many rows at once. Add them in batches.";return;}
+  lines.forEach(function(l){
+    if(l.indexOf("response_id")===0)return;
+    var r=parseRow(l.split(","));if(r){imported.push(r);ok++;}else bad++;
+  });
+  $("#csvMsg").textContent=ok+" row"+(ok===1?"":"s")+" added"+(bad?", "+bad+" not recognised (wrong version or damaged)":"")+".";
+  if(ok){$("#csvIn").value="";showTally();}
+});
+
+/* Example data: seeded, clearly marked as made-up. Two rounds, so the comparison view can be shown. */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function exampleRecs(){
+  var r=rng(2026),out=[];
+  var pc={see_content:.2,see_contact:.3,see_conduct:.45,see_contract:.35,feel_often:.4,feel_affect:.3,manage_content:.4,manage_contact:.55,manage_conduct:.65,manage_contract:.5,help_who:.6,help_report:.7};
+  ["baseline","term2"].forEach(function(rd){
+    for(var n=0;n<32;n++){
+      var age=r()<0.5?"Y":"T",ans=[];
+      Q.forEach(function(q){
+        if(r()<0.03){ans.push({skip:true});return;}
+        if(q.m){var last=q.o.length-1;if(r()<0.15){ans.push({mask:1<<last});return;}var mask=0;for(var k=0;k<last;k++)if(r()<0.35)mask|=(1<<k);ans.push({mask:mask||1});return;}
+        var p=pc[q.id]*(rd==="term2"?0.6:1),wantCon=r()<p,pool=[];
+        q.o.forEach(function(o,k){if((o.c===1)===wantCon)pool.push(k);});
+        ans.push({idx:pool[Math.floor(r()*pool.length)]});
+      });
+      out.push({id:"ex"+rd.charAt(0)+pad(n)+"abcd",round:rd,cohort:"EXAMPLE",age:age,ans:ans});
+    }
+  });
+  return out;
+}
+$("#example").addEventListener("click",function(){dash.recs=exampleRecs();dash.example=true;dash.cohort="ALL";dash.age="ALL";dash.round="ALL";renderResults();});
+
+function route(){
+  if(location.hash==="#teacher"){show("teacher");lockTeacher();return;}
+  if($("#teacher").hidden===false)show("welcome");
+}
+window.addEventListener("hashchange",route);
+route();
+})();
+</script>
+</body>
+</html>
